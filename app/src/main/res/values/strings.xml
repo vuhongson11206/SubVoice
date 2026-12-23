@@ -1,0 +1,15 @@
+<resources>
+  <string name="run">Reading</string>
+  <string name="src">Subtitle language</string>
+  <string name="top">Region top (%)</string>
+  <string name="height">Region height (%)</string>
+  <string name="interval">Scan every (ms)</string>
+  <string name="speed">Speed</string>
+  <string name="pitch">Pitch</string>
+  <string name="volume">Volume (%)</string>
+  <string name="duck">Lower movie volume</string>
+  <string name="lang">App language</string>
+  <string name="test">Test voice</string>
+  <string name="sample">Hello, this is a test.</string>
+  <string name="novoice">No Vietnamese voice. Install a TTS engine.</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+  <string name="run">Đang đọc</string>
+  <string name="src">Ngôn ngữ phụ đề</string>
+  <string name="top">Mép trên vùng quét (%)</string>
+  <string name="height">Chiều cao vùng quét (%)</string>
+  <string name="interval">Quét mỗi (ms)</string>
+  <string name="speed">Tốc độ</string>
+  <string name="pitch">Cao độ</string>
+  <string name="volume">Âm lượng (%)</string>
+  <string name="duck">Giảm tiếng phim</string>
+  <string name="lang">Ngôn ngữ app</string>
+  <string name="test">Nghe thử</string>
+  <string name="sample">Xin chào, đây là giọng đọc thử.</string>
+  <string name="novoice">Chưa có giọng tiếng Việt. Hãy cài bộ đọc TTS.</string>
+</resources>
