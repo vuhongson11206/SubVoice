@@ -17,15 +17,14 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 
 class SubService : AccessibilityService() {
     private val ui = Handler(Looper.getMainLooper())
-    private var tts: TextToSpeech? = null
+    private var speaker: Speaker? = null
     private var lang = ""
     private var ocr: TextRecognizer? = null
     private var translator: Translator? = null
     private var overlay: TextView? = null
     private var last = ""
-    private var pending = 0
-    private val audio by lazy { getSystemService(AudioManager::class.java) }
-    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).build()
+    private var busy = false
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private val tick = object : Runnable {
         override fun run() {
@@ -35,22 +34,8 @@ class SubService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
-        tts = newTts(this) { t ->
-            t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String?) {}
-                override fun onDone(id: String?) = finished()
-                @Deprecated("Deprecated in Java") override fun onError(id: String?) = finished()
-                override fun onStop(id: String?, interrupted: Boolean) = finished()
-            })
-        }
+        speaker = Speaker(this) { show(it) }
         ui.post(tick)
-    }
-
-    private fun finished() {
-        ui.post {
-            if (pending > 0) pending--
-            if (pending == 0) audio.abandonAudioFocusRequest(focus)
-        }
     }
 
     private fun setup() {
@@ -70,19 +55,31 @@ class SubService : AccessibilityService() {
     }
 
     private fun scan() {
+        if (busy) return
         setup()
-        takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+        busy = true
+        val topPct = prefs().getInt("top", 70)
+        val heightPct = prefs().getInt("height", 20)
+        takeScreenshot(Display.DEFAULT_DISPLAY, worker, object : TakeScreenshotCallback {
             override fun onSuccess(r: ScreenshotResult) {
-                val hw = Bitmap.wrapHardwareBuffer(r.hardwareBuffer, r.colorSpace)
-                val full = hw?.copy(Bitmap.Config.ARGB_8888, false)
-                r.hardwareBuffer.close()
-                if (full == null) return
-                val y = full.height * prefs().getInt("top", 70) / 100
-                val h = minOf(full.height * prefs().getInt("height", 20) / 100, full.height - y)
-                val crop = Bitmap.createBitmap(full, 0, y, full.width, h)
-                ocr?.process(InputImage.fromBitmap(crop, 0))?.addOnSuccessListener { handle(it.text) }
+                try {
+                    val hw = Bitmap.wrapHardwareBuffer(r.hardwareBuffer, r.colorSpace)
+                    val full = hw?.copy(Bitmap.Config.ARGB_8888, false)
+                    r.hardwareBuffer.close()
+                    val y = (full?.height ?: 0) * topPct / 100
+                    val h = minOf((full?.height ?: 0) * heightPct / 100, (full?.height ?: 0) - y)
+                    val client = ocr
+                    if (full == null || client == null || h <= 0) { ui.post { busy = false }; return }
+                    var crop = Bitmap.createBitmap(full, 0, y, full.width, h)
+                    if (crop.width > 960) crop = Bitmap.createScaledBitmap(crop, 960, maxOf(32, h * 960 / full.width), true)
+                    client.process(InputImage.fromBitmap(crop, 0))
+                        .addOnSuccessListener { handle(it.text) }
+                        .addOnCompleteListener { busy = false }
+                } catch (e: Exception) {
+                    ui.post { busy = false; show("OCR: ${e.message}") }
+                }
             }
-            override fun onFailure(code: Int) {}
+            override fun onFailure(code: Int) { ui.post { busy = false } }
         })
     }
 
@@ -92,7 +89,7 @@ class SubService : AccessibilityService() {
         if (key.length < 2) { last = ""; return }
         if (similar(key, last)) return
         last = key
-        translator?.translate(text)?.addOnSuccessListener { read(it) }
+        translator?.translate(text)?.addOnSuccessListener { read(it) }?.addOnFailureListener { show("Dịch lỗi: ${it.message}") }
     }
 
     private fun similar(a: String, b: String): Boolean {
@@ -109,13 +106,8 @@ class SubService : AccessibilityService() {
     private fun read(vi: String) {
         if (!prefs().getBoolean("run", false)) return
         show(vi)
-        val flush = pending >= 2
-        val boost = when (pending) { 0 -> 1f; 1 -> 1.25f; else -> 1.45f }
-        if (flush) pending = 0
-        if (prefs().getBoolean("duck", true)) audio.requestAudioFocus(focus)
-        val mode = if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-        if (tts?.say(this, vi, boost, mode) == true) pending++
-        else { audio.abandonAudioFocusRequest(focus); show(vi + "\n" + localized().getString(R.string.novoice)) }
+        if (tts?.isSpeaking != true) pending = 0
+        speaker?.say(vi)
     }
 
     private val clear = Runnable { hide() }
@@ -147,7 +139,7 @@ class SubService : AccessibilityService() {
         if (e.action == KeyEvent.ACTION_UP) {
             val on = !prefs().getBoolean("run", false)
             prefs().edit().putBoolean("run", on).apply()
-            if (!on) tts?.stop()
+            if (!on) speaker?.stop()
             show(if (on) "SubVoice: ON" else "SubVoice: OFF")
         }
         return true
@@ -155,5 +147,5 @@ class SubService : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
     override fun onInterrupt() {}
-    override fun onDestroy() { ui.removeCallbacksAndMessages(null); hide(); tts?.shutdown(); super.onDestroy() }
+    override fun onDestroy() { ui.removeCallbacksAndMessages(null); hide(); worker.shutdown(); speaker?.close(); super.onDestroy() }
 }

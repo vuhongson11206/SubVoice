@@ -10,6 +10,8 @@
   <string name="duck">Lower movie volume</string>
   <string name="lang">App language</string>
   <string name="test">Test voice</string>
-  <string name="sample">Hello, this is a test.</string>
-  <string name="novoice">No Vietnamese voice. Install a TTS engine.</string>
+  <string name="sample">Xin chào, đây là giọng đọc thử.</string>
+  <string name="novoice">Voice engine not ready. Try again.</string>
+  <string name="provider">Voice provider</string>
+  <string name="voice">Voice</string>
 </resources>

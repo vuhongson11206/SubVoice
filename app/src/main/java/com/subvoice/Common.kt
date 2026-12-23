@@ -20,17 +20,15 @@ fun newTts(c: Context, ready: (TextToSpeech) -> Unit): TextToSpeech {
         android.content.Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0
     ).any { it.serviceInfo.packageName == sherpa }
     lateinit var t: TextToSpeech
-    t = TextToSpeech(c, { if (it == TextToSpeech.SUCCESS) ready(t) }, if (found) sherpa else null)
+    t = TextToSpeech(c, { if (it == TextToSpeech.SUCCESS) { t.setLanguage(Locale("vi", "VN")); ready(t) } }, if (found) sherpa else null)
     return t
 }
 
 fun TextToSpeech.say(c: Context, text: String, boost: Float, mode: Int): Boolean {
     val p = c.prefs()
-    if (setLanguage(Locale("vi", "VN")) < TextToSpeech.LANG_AVAILABLE) return false
     setSpeechRate(p.getInt("speed", 110) / 100f * boost)
     setPitch(p.getInt("pitch", 100) / 100f)
     val b = Bundle()
     b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, p.getInt("volume", 100) / 100f)
-    speak(text, mode, b, System.nanoTime().toString())
-    return true
+    return speak(text, mode, b, System.nanoTime().toString()) == TextToSpeech.SUCCESS
 }

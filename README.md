@@ -18,6 +18,11 @@ Cài APK "sherpa-onnx TTS engine", bản armeabi-v7a, vi_VN-vais1000:
 https://k2-fsa.github.io/sherpa/onnx/tts/apk-engine.html
 Mở app đó một lần, rồi vào SubVoice bấm "Nghe thử".
 
+## Giọng online Azure
+Tạo tài nguyên Speech (gói Free F0) trên portal.azure.com, lấy KEY 1 và Region, rồi chạy:
+
+    adb shell am start -S -n com.subvoice/.Main --es key KEY_CUA_BAN --es region southeastasia
+
 ## Sử dụng
 Chỉnh vùng quét, bật "Đang đọc", mở phim. Nút Menu trên remote bật/tắt nhanh.
 Lần đầu cần Internet để tải model dịch.

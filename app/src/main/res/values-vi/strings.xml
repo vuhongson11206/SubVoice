@@ -11,5 +11,7 @@
   <string name="lang">Ngôn ngữ app</string>
   <string name="test">Nghe thử</string>
   <string name="sample">Xin chào, đây là giọng đọc thử.</string>
-  <string name="novoice">Chưa có giọng tiếng Việt. Hãy cài bộ đọc TTS.</string>
+  <string name="novoice">Bộ đọc chưa sẵn sàng. Hãy thử lại.</string>
+  <string name="provider">Nguồn giọng đọc</string>
+  <string name="voice">Giọng đọc</string>
 </resources>
